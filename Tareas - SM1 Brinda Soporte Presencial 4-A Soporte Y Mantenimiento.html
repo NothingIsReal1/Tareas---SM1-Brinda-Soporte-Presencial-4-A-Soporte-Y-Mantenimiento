@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Mis Tareas</title>
+
+<style>
+
+body{
+background:#000;
+font-family:Segoe UI;
+color:white;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+margin:0;
+}
+
+.app{
+width:420px;
+background:#111;
+padding:20px;
+border-radius:12px;
+max-height:90vh;
+overflow:auto;
+}
+
+header{
+text-align:center;
+font-size:22px;
+margin-bottom:10px;
+}
+
+.botonGuardar{
+width:100%;
+margin-bottom:15px;
+background:#333;
+padding:8px;
+border-radius:6px;
+cursor:pointer;
+border:none;
+color:white;
+}
+
+.carpeta,.tarea{
+background:#1a1a1a;
+padding:12px;
+border-radius:8px;
+margin:6px 0;
+display:flex;
+justify-content:space-between;
+cursor:pointer;
+}
+
+.carpeta:hover,.tarea:hover{
+outline:1px solid black;
+}
+
+button{
+background:#333;
+border:none;
+color:white;
+padding:6px 10px;
+border-radius:6px;
+cursor:pointer;
+}
+
+input{
+width:60%;
+padding:6px;
+background:#1a1a1a;
+border:1px solid #333;
+color:white;
+border-radius:6px;
+}
+
+.editor{
+background:#0f0f0f;
+border:1px solid #333;
+padding:10px;
+min-height:160px;
+border-radius:8px;
+}
+
+.toolbar button{
+margin-right:4px;
+}
+
+.documento{
+background:white;
+color:black;
+padding:40px;
+font-family:"Times New Roman";
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="app">
+
+<header>📁 Mis Tareas</header>
+
+<button class="botonGuardar" onclick="descargarHTML()">⬇ Descargar versión guardada</button>
+
+<div id="menu">
+
+<div class="carpeta" onclick="abrirParcial(1)">Parcial 1</div>
+<div class="carpeta" onclick="abrirParcial(2)">Parcial 2</div>
+<div class="carpeta" onclick="abrirParcial(3)">Parcial 3</div>
+
+</div>
+
+<div id="parcial" style="display:none">
+
+<button onclick="volver()">← Volver</button>
+
+<h3 id="tituloParcial"></h3>
+
+<input id="nombreTarea" placeholder="Nueva tarea">
+<button onclick="crearTarea()">+</button>
+
+<div id="lista"></div>
+
+</div>
+
+<div id="editorPantalla" style="display:none">
+
+<button onclick="volverParcial()">← Volver</button>
+
+<div class="toolbar">
+<button onclick="format('bold')"><b>B</b></button>
+<button onclick="format('italic')"><i>I</i></button>
+<button onclick="format('insertUnorderedList')">•</button>
+</div>
+
+<div id="editor" class="editor" contenteditable="true"></div>
+
+<br>
+
+<button onclick="guardarTexto()">Guardar</button>
+
+</div>
+
+<div id="docPantalla" style="display:none">
+
+<button onclick="volverParcial()">← Volver</button>
+
+<div id="documento" class="documento"></div>
+
+</div>
+
+</div>
+
+<script>
+
+let datos=JSON.parse(localStorage.getItem("tareas_auto"))||{
+1:[],
+2:[],
+3:[]
+};
+
+let parcialActual=0;
+let tareaActual=0;
+
+function autoGuardar(){
+localStorage.setItem("tareas_auto",JSON.stringify(datos));
+}
+
+function abrirParcial(p){
+
+parcialActual=p;
+
+document.getElementById("menu").style.display="none";
+document.getElementById("parcial").style.display="block";
+
+document.getElementById("tituloParcial").innerText="Parcial "+p;
+
+render();
+
+}
+
+function volver(){
+
+document.getElementById("parcial").style.display="none";
+document.getElementById("menu").style.display="block";
+
+}
+
+function crearTarea(){
+
+let nombre=document.getElementById("nombreTarea").value;
+
+if(nombre=="") return;
+
+datos[parcialActual].push({
+nombre:nombre,
+texto:""
+});
+
+document.getElementById("nombreTarea").value="";
+
+autoGuardar();
+
+render();
+
+}
+
+function render(){
+
+let lista=document.getElementById("lista");
+
+lista.innerHTML="";
+
+datos[parcialActual].forEach((t,i)=>{
+
+let div=document.createElement("div");
+
+div.className="tarea";
+
+div.innerHTML=`
+<span onclick="abrirTarea(${i})">${t.nombre}</span>
+<button onclick="borrar(${i})">🗑</button>
+`;
+
+lista.appendChild(div);
+
+});
+
+}
+
+function borrar(i){
+
+if(!confirm("Eliminar tarea?")) return;
+
+datos[parcialActual].splice(i,1);
+
+autoGuardar();
+
+render();
+
+}
+
+function abrirTarea(i){
+
+tareaActual=i;
+
+let tarea=datos[parcialActual][i];
+
+if(tarea.texto==""){
+
+document.getElementById("parcial").style.display="none";
+document.getElementById("editorPantalla").style.display="block";
+
+document.getElementById("editor").innerHTML="";
+
+}else{
+
+document.getElementById("parcial").style.display="none";
+document.getElementById("docPantalla").style.display="block";
+
+document.getElementById("documento").innerHTML=tarea.texto;
+
+}
+
+}
+
+function guardarTexto(){
+
+datos[parcialActual][tareaActual].texto=document.getElementById("editor").innerHTML;
+
+autoGuardar();
+
+document.getElementById("editorPantalla").style.display="none";
+
+abrirParcial(parcialActual);
+
+}
+
+function volverParcial(){
+
+document.getElementById("editorPantalla").style.display="none";
+document.getElementById("docPantalla").style.display="none";
+
+document.getElementById("parcial").style.display="block";
+
+}
+
+function format(cmd){
+
+document.execCommand(cmd);
+
+}
+
+function descargarHTML(){
+
+let contenido=document.documentElement.outerHTML;
+
+let blob=new Blob([contenido],{type:"text/html"});
+
+let a=document.createElement("a");
+
+a.href=URL.createObjectURL(blob);
+
+a.download="Tareas - SM1 Brinda Soporte Presencial 4-A Soporte Y Mantenimiento.html";
+
+a.click();
+
+}
+
+</script>
+
+</body>
+</html>
